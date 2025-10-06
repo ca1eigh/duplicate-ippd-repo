@@ -12,12 +12,13 @@ interface Tab {
 interface TabGroupProps {
   tabs: Tab[];
   activeTabId: string;
+  panelId: string;
   onTabSelect: (tabId: string) => void;
   onTabClose: (tabId: string) => void;
   onDragStart: (tab: Tab) => void;
 }
 
-export const TabGroup = ({ tabs, activeTabId, onTabSelect, onTabClose, onDragStart }: TabGroupProps) => {
+export const TabGroup = ({ tabs, activeTabId, panelId, onTabSelect, onTabClose, onDragStart }: TabGroupProps) => {
   return (
     <div className="h-10 bg-[hsl(var(--tab-inactive))] border-b border-[hsl(var(--panel-border))] flex items-center overflow-x-auto">
       {tabs.map((tab) => (
@@ -26,7 +27,7 @@ export const TabGroup = ({ tabs, activeTabId, onTabSelect, onTabClose, onDragSta
           draggable
           onDragStart={(e) => {
             e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("application/json", JSON.stringify(tab));
+            e.dataTransfer.setData("application/json", JSON.stringify({ tab, sourcePanelId: panelId }));
             onDragStart(tab);
           }}
           className={cn(

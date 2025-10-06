@@ -163,8 +163,83 @@ export const CanvasLayout = ({ onViewOpen }: CanvasLayoutProps) => {
   const handleDrop = (
     panelId: string,
     position: "top" | "bottom" | "left" | "right" | "center",
-    tab: Tab
+    tab: Tab,
+    sourcePanelId: string
   ) => {
+    // First, remove the tab from its source panel (unless dropping in center of same panel)
+    const shouldRemoveFromSource = !(position === "center" && panelId === sourcePanelId);
+    
+    if (shouldRemoveFromSource) {
+      setLayout((prev) => {
+        const removeTabFromPanel = (node: LayoutNode): LayoutNode | null => {
+          if (node.type === "panel" && node.id === sourcePanelId && node.panelData) {
+            const newTabs = node.panelData.tabs.filter((t) => t.id !== tab.id);
+            const newActiveId =
+              node.panelData.activeTabId === tab.id
+                ? newTabs.length > 0
+                  ? newTabs[0].id
+                  : ""
+                : node.panelData.activeTabId;
+            
+            // If no tabs left, return null to remove this panel
+            if (newTabs.length === 0) {
+              return null;
+            }
+            
+            return {
+              ...node,
+              panelData: {
+                ...node.panelData,
+                tabs: newTabs,
+                activeTabId: newActiveId,
+              },
+            };
+          }
+          
+          if (node.type === "split" && node.children) {
+            const updatedChildren = node.children
+              .map(removeTabFromPanel)
+              .filter((child): child is LayoutNode => child !== null);
+            
+            // If only one child remains, collapse the split
+            if (updatedChildren.length === 1) {
+              return updatedChildren[0];
+            }
+            
+            // If no children remain, remove the split
+            if (updatedChildren.length === 0) {
+              return null;
+            }
+            
+            return {
+              ...node,
+              children: updatedChildren,
+            };
+          }
+          
+          return node;
+        };
+        
+        const updated = removeTabFromPanel(prev);
+        
+        // If everything was removed, reset to empty root panel
+        if (updated === null) {
+          return {
+            type: "panel",
+            id: "root",
+            panelData: {
+              id: "root",
+              tabs: [],
+              activeTabId: "",
+            },
+          };
+        }
+        
+        return updated;
+      });
+    }
+    
+    // Then add the tab to the target panel
     if (position === "center") {
       // Add to existing panel as a new tab
       setLayout((prev) => {

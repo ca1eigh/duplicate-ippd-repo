@@ -20,7 +20,7 @@ interface PanelContainerProps {
   onTabSelect: (panelId: string, tabId: string) => void;
   onTabClose: (panelId: string, tabId: string) => void;
   onDragStart: (tab: Tab) => void;
-  onDrop: (panelId: string, position: "top" | "bottom" | "left" | "right" | "center", tab: Tab) => void;
+  onDrop: (panelId: string, position: "top" | "bottom" | "left" | "right" | "center", tab: Tab, sourcePanelId: string) => void;
 }
 
 export const PanelContainer = ({
@@ -63,8 +63,8 @@ export const PanelContainer = ({
   const handleDrop = (position: "top" | "bottom" | "left" | "right" | "center", e: React.DragEvent) => {
     const data = e.dataTransfer?.getData("application/json");
     if (data) {
-      const tab = JSON.parse(data);
-      onDrop(panelId, position, tab);
+      const dragData = JSON.parse(data);
+      onDrop(panelId, position, dragData.tab, dragData.sourcePanelId);
     }
     setDragOver(null);
     setIsDragging(false);
@@ -92,6 +92,7 @@ export const PanelContainer = ({
       <TabGroup
         tabs={tabs}
         activeTabId={activeTabId}
+        panelId={panelId}
         onTabSelect={(tabId) => onTabSelect(panelId, tabId)}
         onTabClose={(tabId) => onTabClose(panelId, tabId)}
         onDragStart={onDragStart}
