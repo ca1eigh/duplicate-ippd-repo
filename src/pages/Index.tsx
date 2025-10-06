@@ -1,29 +1,18 @@
-import { useState } from "react";
+import { useRef, useEffect } from "react";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatBot } from "@/components/ChatBot";
-import { EditorPanel } from "@/components/EditorPanel";
+import { CanvasLayout } from "@/components/canvas/CanvasLayout";
 import { FileCode2 } from "lucide-react";
 
-interface OpenView {
-  id: string;
-  viewName: string;
-  viewType: string;
-  projectName: string;
-}
-
 const Index = () => {
-  const [openViews, setOpenViews] = useState<OpenView[]>([]);
+  const canvasRef = useRef<{ addView: (viewName: string, viewType: string, projectName: string) => void }>();
 
   const handleViewOpen = (viewName: string, viewType: string, projectName: string) => {
-    const viewId = `${projectName}-${viewType}`;
-    if (!openViews.find((v) => v.id === viewId)) {
-      setOpenViews([...openViews, { id: viewId, viewName, viewType, projectName }]);
+    // Call the canvas layout's addView method
+    if ((window as any).canvasAddView) {
+      (window as any).canvasAddView(viewName, viewType, projectName);
     }
-  };
-
-  const handleViewClose = (viewId: string) => {
-    setOpenViews(openViews.filter((v) => v.id !== viewId));
   };
 
   return (
@@ -48,39 +37,7 @@ const Index = () => {
 
           {/* Editor Canvas */}
           <Panel defaultSize={60} minSize={30}>
-            <div className="h-full">
-              {openViews.length === 0 ? (
-                <div className="h-full flex items-center justify-center bg-[hsl(var(--editor-background))]">
-                  <div className="text-center space-y-2">
-                    <FileCode2 className="h-16 w-16 mx-auto text-muted-foreground/50" />
-                    <p className="text-lg text-muted-foreground">
-                      Select a view to open
-                    </p>
-                    <p className="text-sm text-muted-foreground/70">
-                      Click on any view in the project explorer
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <PanelGroup direction="vertical">
-                  {openViews.map((view, index) => (
-                    <div key={view.id}>
-                      <Panel defaultSize={100 / openViews.length} minSize={10}>
-                        <EditorPanel
-                          viewName={view.viewName}
-                          viewType={view.viewType}
-                          projectName={view.projectName}
-                          onClose={() => handleViewClose(view.id)}
-                        />
-                      </Panel>
-                      {index < openViews.length - 1 && (
-                        <PanelResizeHandle className="h-[1px] bg-[hsl(var(--panel-border))] hover:bg-primary transition-colors" />
-                      )}
-                    </div>
-                  ))}
-                </PanelGroup>
-              )}
-            </div>
+            <CanvasLayout onViewOpen={handleViewOpen} />
           </Panel>
 
           <PanelResizeHandle className="w-[1px] bg-[hsl(var(--panel-border))] hover:bg-primary transition-colors" />

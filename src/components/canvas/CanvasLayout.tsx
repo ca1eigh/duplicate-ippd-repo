@@ -1,0 +1,259 @@
+import { useState } from "react";
+import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
+import { PanelContainer } from "./PanelContainer";
+import { FileCode2 } from "lucide-react";
+
+interface Tab {
+  id: string;
+  viewName: string;
+  viewType: string;
+  projectName: string;
+}
+
+interface PanelData {
+  id: string;
+  tabs: Tab[];
+  activeTabId: string;
+}
+
+interface LayoutNode {
+  type: "panel" | "split";
+  id: string;
+  direction?: "horizontal" | "vertical";
+  children?: LayoutNode[];
+  panelData?: PanelData;
+}
+
+interface CanvasLayoutProps {
+  onViewOpen: (viewName: string, viewType: string, projectName: string) => void;
+}
+
+export const CanvasLayout = ({ onViewOpen }: CanvasLayoutProps) => {
+  const [layout, setLayout] = useState<LayoutNode>({
+    type: "panel",
+    id: "root",
+    panelData: {
+      id: "root",
+      tabs: [],
+      activeTabId: "",
+    },
+  });
+
+  const [draggedTab, setDraggedTab] = useState<Tab | null>(null);
+
+  // Add a new view to the layout
+  const addView = (viewName: string, viewType: string, projectName: string) => {
+    const newTab: Tab = {
+      id: `${projectName}-${viewType}`,
+      viewName,
+      viewType,
+      projectName,
+    };
+
+    setLayout((prev) => {
+      const updated = { ...prev };
+      if (updated.type === "panel" && updated.panelData) {
+        const existingTab = updated.panelData.tabs.find((t) => t.id === newTab.id);
+        if (!existingTab) {
+          updated.panelData.tabs = [...updated.panelData.tabs, newTab];
+        }
+        updated.panelData.activeTabId = newTab.id;
+      }
+      return updated;
+    });
+  };
+
+  // Handle tab selection
+  const handleTabSelect = (panelId: string, tabId: string) => {
+    setLayout((prev) => {
+      const updatePanel = (node: LayoutNode): LayoutNode => {
+        if (node.type === "panel" && node.id === panelId && node.panelData) {
+          return {
+            ...node,
+            panelData: {
+              ...node.panelData,
+              activeTabId: tabId,
+            },
+          };
+        }
+        if (node.type === "split" && node.children) {
+          return {
+            ...node,
+            children: node.children.map(updatePanel),
+          };
+        }
+        return node;
+      };
+      return updatePanel(prev);
+    });
+  };
+
+  // Handle tab close
+  const handleTabClose = (panelId: string, tabId: string) => {
+    setLayout((prev) => {
+      const updatePanel = (node: LayoutNode): LayoutNode => {
+        if (node.type === "panel" && node.id === panelId && node.panelData) {
+          const newTabs = node.panelData.tabs.filter((t) => t.id !== tabId);
+          const newActiveId =
+            node.panelData.activeTabId === tabId
+              ? newTabs.length > 0
+                ? newTabs[0].id
+                : ""
+              : node.panelData.activeTabId;
+          
+          return {
+            ...node,
+            panelData: {
+              ...node.panelData,
+              tabs: newTabs,
+              activeTabId: newActiveId,
+            },
+          };
+        }
+        if (node.type === "split" && node.children) {
+          return {
+            ...node,
+            children: node.children.map(updatePanel),
+          };
+        }
+        return node;
+      };
+      return updatePanel(prev);
+    });
+  };
+
+  // Handle drop on panel
+  const handleDrop = (
+    panelId: string,
+    position: "top" | "bottom" | "left" | "right" | "center",
+    tab: Tab
+  ) => {
+    if (position === "center") {
+      // Add to existing panel as a new tab
+      setLayout((prev) => {
+        const updatePanel = (node: LayoutNode): LayoutNode => {
+          if (node.type === "panel" && node.id === panelId && node.panelData) {
+            const existingTab = node.panelData.tabs.find((t) => t.id === tab.id);
+            if (!existingTab) {
+              return {
+                ...node,
+                panelData: {
+                  ...node.panelData,
+                  tabs: [...node.panelData.tabs, tab],
+                  activeTabId: tab.id,
+                },
+              };
+            }
+            return {
+              ...node,
+              panelData: {
+                ...node.panelData,
+                activeTabId: tab.id,
+              },
+            };
+          }
+          if (node.type === "split" && node.children) {
+            return {
+              ...node,
+              children: node.children.map(updatePanel),
+            };
+          }
+          return node;
+        };
+        return updatePanel(prev);
+      });
+    } else {
+      // Create a split
+      const direction = position === "top" || position === "bottom" ? "vertical" : "horizontal";
+      const newPanelId = `panel-${Date.now()}`;
+      
+      setLayout((prev) => {
+        const updatePanel = (node: LayoutNode): LayoutNode => {
+          if (node.type === "panel" && node.id === panelId) {
+            const newPanel: LayoutNode = {
+              type: "panel",
+              id: newPanelId,
+              panelData: {
+                id: newPanelId,
+                tabs: [tab],
+                activeTabId: tab.id,
+              },
+            };
+
+            const isAfter = position === "bottom" || position === "right";
+            
+            return {
+              type: "split",
+              id: `split-${Date.now()}`,
+              direction,
+              children: isAfter ? [node, newPanel] : [newPanel, node],
+            };
+          }
+          if (node.type === "split" && node.children) {
+            return {
+              ...node,
+              children: node.children.map(updatePanel),
+            };
+          }
+          return node;
+        };
+        return updatePanel(prev);
+      });
+    }
+  };
+
+  // Render the layout tree
+  const renderLayout = (node: LayoutNode): JSX.Element => {
+    if (node.type === "panel" && node.panelData) {
+      if (node.panelData.tabs.length === 0) {
+        return (
+          <div className="h-full flex items-center justify-center bg-[hsl(var(--editor-background))]">
+            <div className="text-center space-y-2">
+              <FileCode2 className="h-16 w-16 mx-auto text-muted-foreground/50" />
+              <p className="text-lg text-muted-foreground">Select a view to open</p>
+              <p className="text-sm text-muted-foreground/70">
+                Click on any view in the project explorer
+              </p>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <PanelContainer
+          panelId={node.id}
+          tabs={node.panelData.tabs}
+          activeTabId={node.panelData.activeTabId}
+          onTabSelect={handleTabSelect}
+          onTabClose={handleTabClose}
+          onDragStart={setDraggedTab}
+          onDrop={handleDrop}
+        />
+      );
+    }
+
+    if (node.type === "split" && node.children) {
+      return (
+        <PanelGroup direction={node.direction === "horizontal" ? "horizontal" : "vertical"}>
+          {node.children.map((child, index) => (
+            <div key={child.id} className="contents">
+              <Panel defaultSize={100 / node.children!.length} minSize={10}>
+                {renderLayout(child)}
+              </Panel>
+              {index < node.children!.length - 1 && (
+                <PanelResizeHandle className={node.direction === "horizontal" ? "w-[1px]" : "h-[1px]"} />
+              )}
+            </div>
+          ))}
+        </PanelGroup>
+      );
+    }
+
+    return <div />;
+  };
+
+  // Expose addView function
+  (window as any).canvasAddView = addView;
+
+  return <div className="h-full">{renderLayout(layout)}</div>;
+};
