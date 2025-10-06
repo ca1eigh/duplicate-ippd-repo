@@ -91,7 +91,7 @@ export const CanvasLayout = ({ onViewOpen }: CanvasLayoutProps) => {
   // Handle tab close
   const handleTabClose = (panelId: string, tabId: string) => {
     setLayout((prev) => {
-      const updatePanel = (node: LayoutNode): LayoutNode => {
+      const updatePanel = (node: LayoutNode): LayoutNode | null => {
         if (node.type === "panel" && node.id === panelId && node.panelData) {
           const newTabs = node.panelData.tabs.filter((t) => t.id !== tabId);
           const newActiveId =
@@ -100,6 +100,11 @@ export const CanvasLayout = ({ onViewOpen }: CanvasLayoutProps) => {
                 ? newTabs[0].id
                 : ""
               : node.panelData.activeTabId;
+          
+          // If no tabs left, return null to remove this panel
+          if (newTabs.length === 0) {
+            return null;
+          }
           
           return {
             ...node,
@@ -110,15 +115,47 @@ export const CanvasLayout = ({ onViewOpen }: CanvasLayoutProps) => {
             },
           };
         }
+        
         if (node.type === "split" && node.children) {
+          const updatedChildren = node.children
+            .map(updatePanel)
+            .filter((child): child is LayoutNode => child !== null);
+          
+          // If only one child remains, collapse the split
+          if (updatedChildren.length === 1) {
+            return updatedChildren[0];
+          }
+          
+          // If no children remain, remove the split
+          if (updatedChildren.length === 0) {
+            return null;
+          }
+          
           return {
             ...node,
-            children: node.children.map(updatePanel),
+            children: updatedChildren,
           };
         }
+        
         return node;
       };
-      return updatePanel(prev);
+      
+      const updated = updatePanel(prev);
+      
+      // If everything was removed, reset to empty root panel
+      if (updated === null) {
+        return {
+          type: "panel",
+          id: "root",
+          panelData: {
+            id: "root",
+            tabs: [],
+            activeTabId: "",
+          },
+        };
+      }
+      
+      return updated;
     });
   };
 
