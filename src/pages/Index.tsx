@@ -5,17 +5,25 @@ import { ChatBot } from "@/components/ChatBot";
 import { EditorPanel } from "@/components/EditorPanel";
 import { FileCode2 } from "lucide-react";
 
-const Index = () => {
-  const [openFiles, setOpenFiles] = useState<string[]>([]);
+interface OpenView {
+  id: string;
+  viewName: string;
+  viewType: string;
+  projectName: string;
+}
 
-  const handleFileOpen = (fileName: string) => {
-    if (!openFiles.includes(fileName)) {
-      setOpenFiles([...openFiles, fileName]);
+const Index = () => {
+  const [openViews, setOpenViews] = useState<OpenView[]>([]);
+
+  const handleViewOpen = (viewName: string, viewType: string, projectName: string) => {
+    const viewId = `${projectName}-${viewType}`;
+    if (!openViews.find((v) => v.id === viewId)) {
+      setOpenViews([...openViews, { id: viewId, viewName, viewType, projectName }]);
     }
   };
 
-  const handleFileClose = (fileName: string) => {
-    setOpenFiles(openFiles.filter((f) => f !== fileName));
+  const handleViewClose = (viewId: string) => {
+    setOpenViews(openViews.filter((v) => v.id !== viewId));
   };
 
   return (
@@ -33,7 +41,7 @@ const Index = () => {
         <PanelGroup direction="horizontal">
           {/* File Explorer Sidebar */}
           <Panel defaultSize={15} minSize={10} maxSize={30}>
-            <Sidebar onFileOpen={handleFileOpen} />
+            <Sidebar onViewOpen={handleViewOpen} />
           </Panel>
 
           <PanelResizeHandle className="w-[1px] bg-[hsl(var(--panel-border))] hover:bg-primary transition-colors" />
@@ -41,29 +49,31 @@ const Index = () => {
           {/* Editor Canvas */}
           <Panel defaultSize={60} minSize={30}>
             <div className="h-full">
-              {openFiles.length === 0 ? (
+              {openViews.length === 0 ? (
                 <div className="h-full flex items-center justify-center bg-[hsl(var(--editor-background))]">
                   <div className="text-center space-y-2">
                     <FileCode2 className="h-16 w-16 mx-auto text-muted-foreground/50" />
                     <p className="text-lg text-muted-foreground">
-                      Select a file to open
+                      Select a view to open
                     </p>
                     <p className="text-sm text-muted-foreground/70">
-                      Click on any file in the explorer to view it here
+                      Click on any view in the project explorer
                     </p>
                   </div>
                 </div>
               ) : (
                 <PanelGroup direction="vertical">
-                  {openFiles.map((file, index) => (
-                    <div key={file}>
-                      <Panel defaultSize={100 / openFiles.length} minSize={10}>
+                  {openViews.map((view, index) => (
+                    <div key={view.id}>
+                      <Panel defaultSize={100 / openViews.length} minSize={10}>
                         <EditorPanel
-                          fileName={file}
-                          onClose={() => handleFileClose(file)}
+                          viewName={view.viewName}
+                          viewType={view.viewType}
+                          projectName={view.projectName}
+                          onClose={() => handleViewClose(view.id)}
                         />
                       </Panel>
-                      {index < openFiles.length - 1 && (
+                      {index < openViews.length - 1 && (
                         <PanelResizeHandle className="h-[1px] bg-[hsl(var(--panel-border))] hover:bg-primary transition-colors" />
                       )}
                     </div>

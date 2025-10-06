@@ -2,76 +2,86 @@ import { useState } from "react";
 import { ChevronRight, ChevronDown, File, Folder, FolderOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface FileNode {
+interface ViewNode {
   name: string;
-  type: "file" | "folder";
-  children?: FileNode[];
+  type: "view";
+  viewType: "gantt" | "resource" | "config" | "database";
 }
 
-const fileStructure: FileNode[] = [
+interface ProjectNode {
+  name: string;
+  type: "project";
+  views: ViewNode[];
+}
+
+interface GroupNode {
+  name: string;
+  type: "group";
+  projects: ProjectNode[];
+}
+
+const projectStructure: GroupNode[] = [
   {
-    name: "src",
-    type: "folder",
-    children: [
+    name: "Grouped Projects",
+    type: "group",
+    projects: [
       {
-        name: "components",
-        type: "folder",
-        children: [
-          { name: "Canvas.tsx", type: "file" },
-          { name: "Sidebar.tsx", type: "file" },
-          { name: "ChatBot.tsx", type: "file" },
+        name: "Project Alpha",
+        type: "project",
+        views: [
+          { name: "Gantt Chart", type: "view", viewType: "gantt" },
+          { name: "Resource Availability", type: "view", viewType: "resource" },
+          { name: "Configurations", type: "view", viewType: "config" },
+          { name: "Database View", type: "view", viewType: "database" },
         ],
       },
       {
-        name: "pages",
-        type: "folder",
-        children: [
-          { name: "Index.tsx", type: "file" },
+        name: "Project Beta",
+        type: "project",
+        views: [
+          { name: "Gantt Chart", type: "view", viewType: "gantt" },
+          { name: "Resource Availability", type: "view", viewType: "resource" },
+          { name: "Configurations", type: "view", viewType: "config" },
+          { name: "Database View", type: "view", viewType: "database" },
         ],
       },
-      { name: "App.tsx", type: "file" },
-      { name: "index.css", type: "file" },
     ],
   },
-  {
-    name: "public",
-    type: "folder",
-    children: [
-      { name: "favicon.ico", type: "file" },
-    ],
-  },
-  { name: "package.json", type: "file" },
-  { name: "README.md", type: "file" },
 ];
 
-interface FileTreeItemProps {
-  node: FileNode;
+interface ProjectTreeItemProps {
+  node: GroupNode | ProjectNode | ViewNode;
   level: number;
-  onFileClick: (fileName: string) => void;
+  onViewClick: (viewName: string, viewType: string, projectName: string) => void;
+  projectContext?: string;
 }
 
-const FileTreeItem = ({ node, level, onFileClick }: FileTreeItemProps) => {
+const ProjectTreeItem = ({ node, level, onViewClick, projectContext = "" }: ProjectTreeItemProps) => {
   const [isOpen, setIsOpen] = useState(level === 0);
 
   const handleClick = () => {
-    if (node.type === "folder") {
-      setIsOpen(!isOpen);
+    if (node.type === "view") {
+      onViewClick(node.name, node.viewType, projectContext);
     } else {
-      onFileClick(node.name);
+      setIsOpen(!isOpen);
     }
   };
 
+  const isClickable = node.type === "view";
+  
   return (
     <div>
       <div
         className={cn(
-          "flex items-center gap-1 py-1 px-2 cursor-pointer hover:bg-[hsl(var(--hover))] transition-colors text-sm",
-          "text-foreground/90 hover:text-foreground"
+          "flex items-center gap-1 py-1 px-2 transition-colors text-sm",
+          "text-foreground/90",
+          isClickable && "cursor-pointer hover:bg-[hsl(var(--hover))] hover:text-foreground",
+          !isClickable && "cursor-default"
         )}
         style={{ paddingLeft: `${level * 12 + 8}px` }}
         onClick={handleClick}
       >
-        {node.type === "folder" ? (
+        {node.type !== "view" && (
           <>
             {isOpen ? (
               <ChevronDown className="h-3 w-3 shrink-0" />
@@ -84,22 +94,37 @@ const FileTreeItem = ({ node, level, onFileClick }: FileTreeItemProps) => {
               <Folder className="h-4 w-4 shrink-0 text-primary" />
             )}
           </>
-        ) : (
+        )}
+        {node.type === "view" && (
           <>
             <div className="w-3" />
-            <File className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <File className="h-4 w-4 shrink-0 text-accent" />
           </>
         )}
         <span className="truncate font-mono">{node.name}</span>
       </div>
-      {node.type === "folder" && isOpen && node.children && (
+      {node.type === "group" && isOpen && (
         <div>
-          {node.children.map((child, index) => (
-            <FileTreeItem
-              key={`${child.name}-${index}`}
-              node={child}
+          {node.projects.map((project, index) => (
+            <ProjectTreeItem
+              key={`${project.name}-${index}`}
+              node={project}
               level={level + 1}
-              onFileClick={onFileClick}
+              onViewClick={onViewClick}
+              projectContext={project.name}
+            />
+          ))}
+        </div>
+      )}
+      {node.type === "project" && isOpen && (
+        <div>
+          {node.views.map((view, index) => (
+            <ProjectTreeItem
+              key={`${view.name}-${index}`}
+              node={view}
+              level={level + 1}
+              onViewClick={onViewClick}
+              projectContext={projectContext}
             />
           ))}
         </div>
@@ -109,24 +134,24 @@ const FileTreeItem = ({ node, level, onFileClick }: FileTreeItemProps) => {
 };
 
 interface SidebarProps {
-  onFileOpen: (fileName: string) => void;
+  onViewOpen: (viewName: string, viewType: string, projectName: string) => void;
 }
 
-export const Sidebar = ({ onFileOpen }: SidebarProps) => {
+export const Sidebar = ({ onViewOpen }: SidebarProps) => {
   return (
     <div className="h-full bg-sidebar border-r border-sidebar-border flex flex-col">
       <div className="px-4 py-3 border-b border-sidebar-border">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/70">
-          Explorer
+          Projects
         </h2>
       </div>
       <div className="flex-1 overflow-auto py-2">
-        {fileStructure.map((node, index) => (
-          <FileTreeItem
-            key={`${node.name}-${index}`}
-            node={node}
+        {projectStructure.map((group, index) => (
+          <ProjectTreeItem
+            key={`${group.name}-${index}`}
+            node={group}
             level={0}
-            onFileClick={onFileOpen}
+            onViewClick={onViewOpen}
           />
         ))}
       </div>
