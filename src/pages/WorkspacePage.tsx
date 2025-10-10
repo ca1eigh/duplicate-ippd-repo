@@ -1,0 +1,48 @@
+import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
+import { Sidebar } from "@/components/Sidebar";
+import { CanvasLayout } from "@/components/canvas/CanvasLayout";
+import { ChatBot } from "@/components/ChatBot";
+import { LogOut } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
+
+export default function WorkspacePage() {
+  const navigate = useNavigate();
+
+  const handleViewOpen = (viewName: string, viewType: string, projectName: string) => {
+    if ((window as any).canvasAddView) {
+      (window as any).canvasAddView(viewName, viewType, projectName);
+    }
+  };
+
+  return (
+    <div className="h-screen flex flex-col">
+      <div className="h-12 bg-[hsl(var(--sidebar-background))] border-b border-[hsl(var(--sidebar-border))] flex items-center justify-between px-4">
+        <h1 className="text-lg font-semibold">Project Workspace</h1>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate("/projects")}
+        >
+          <LogOut className="mr-2 h-4 w-4" />
+          Back to Projects
+        </Button>
+      </div>
+      <div className="flex-1 overflow-hidden">
+        <PanelGroup direction="horizontal">
+          <Panel defaultSize={15} minSize={10} maxSize={30}>
+            <Sidebar onViewOpen={handleViewOpen} />
+          </Panel>
+          <PanelResizeHandle className="w-[1px] bg-[hsl(var(--panel-border))]" />
+          <Panel defaultSize={60} minSize={30}>
+            <CanvasLayout onViewOpen={handleViewOpen} />
+          </Panel>
+          <PanelResizeHandle className="w-[1px] bg-[hsl(var(--panel-border))]" />
+          <Panel defaultSize={25} minSize={20} maxSize={40}>
+            <ChatBot />
+          </Panel>
+        </PanelGroup>
+      </div>
+    </div>
+  );
+}
