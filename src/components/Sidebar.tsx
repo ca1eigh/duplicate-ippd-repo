@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { ChevronRight, ChevronDown, File, Folder, FolderOpen } from "lucide-react";
+import { ChevronRight, ChevronDown, File, Folder, FolderOpen, Plus, FolderPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface ViewNode {
   name: string;
@@ -138,12 +140,65 @@ interface SidebarProps {
 }
 
 export const Sidebar = ({ onViewOpen }: SidebarProps) => {
+  const [isHeaderHovered, setIsHeaderHovered] = useState(false);
+
+  const handleNewProjectGroup = () => {
+    console.log("Create new project group");
+    // TODO: Implement create project group logic
+  };
+
+  const handleNewProject = () => {
+    console.log("Create new project");
+    // TODO: Implement create project logic
+  };
+
   return (
     <div className="h-full bg-sidebar border-r border-sidebar-border flex flex-col">
-      <div className="px-4 py-3 border-b border-sidebar-border">
+      <div 
+        className="px-4 py-3 border-b border-sidebar-border flex items-center justify-between group"
+        onMouseEnter={() => setIsHeaderHovered(true)}
+        onMouseLeave={() => setIsHeaderHovered(false)}
+      >
         <h2 className="text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/70">
           Projects
         </h2>
+        <TooltipProvider>
+          <div className={cn(
+            "flex items-center gap-1 transition-opacity",
+            isHeaderHovered ? "opacity-100" : "opacity-0"
+          )}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-5 w-5"
+                  onClick={handleNewProjectGroup}
+                >
+                  <FolderPlus className="h-3.5 w-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                <p>New Project Group</p>
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-5 w-5"
+                  onClick={handleNewProject}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                <p>New Project</p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        </TooltipProvider>
       </div>
       <div className="flex-1 overflow-auto py-2">
         {projectStructure.map((group, index) => (
