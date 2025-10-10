@@ -42,7 +42,7 @@ export const CanvasLayout = ({ onViewOpen }: CanvasLayoutProps) => {
   const [draggedTab, setDraggedTab] = useState<Tab | null>(null);
 
   // Add a new view to the layout
-  const addView = (viewName: string, viewType: string, projectName: string) => {
+  const addView = (viewName: string, viewType: string, projectName: string, position?: "top" | "bottom" | "left" | "right" | "center") => {
     const newTab: Tab = {
       id: `${projectName}-${viewType}`,
       viewName,
@@ -51,6 +51,42 @@ export const CanvasLayout = ({ onViewOpen }: CanvasLayoutProps) => {
     };
 
     setLayout((prev) => {
+      // If there are no tabs yet and a specific position is provided
+      if (prev.type === "panel" && prev.panelData && prev.panelData.tabs.length === 0 && position && position !== "center") {
+        const direction = position === "top" || position === "bottom" ? "vertical" : "horizontal";
+        const newPanelId = `panel-${Date.now()}`;
+        
+        const newPanel: LayoutNode = {
+          type: "panel",
+          id: newPanelId,
+          panelData: {
+            id: newPanelId,
+            tabs: [newTab],
+            activeTabId: newTab.id,
+          },
+        };
+        
+        const emptyPanel: LayoutNode = {
+          type: "panel",
+          id: `empty-${Date.now()}`,
+          panelData: {
+            id: `empty-${Date.now()}`,
+            tabs: [],
+            activeTabId: "",
+          },
+        };
+        
+        const isAfter = position === "bottom" || position === "right";
+        
+        return {
+          type: "split",
+          id: `split-${Date.now()}`,
+          direction,
+          children: isAfter ? [emptyPanel, newPanel] : [newPanel, emptyPanel],
+        };
+      }
+      
+      // Default behavior: add to existing panel or create first tab
       const updated = { ...prev };
       if (updated.type === "panel" && updated.panelData) {
         const existingTab = updated.panelData.tabs.find((t) => t.id === newTab.id);
@@ -318,7 +354,7 @@ export const CanvasLayout = ({ onViewOpen }: CanvasLayoutProps) => {
   const renderLayout = (node: LayoutNode): JSX.Element => {
     if (node.type === "panel" && node.panelData) {
       if (node.panelData.tabs.length === 0) {
-        return <EmptyCanvas onViewDrop={addView} />;
+        return <EmptyCanvas onViewDrop={(viewName, viewType, projectName, position) => addView(viewName, viewType, projectName, position)} />;
       }
 
       return (
