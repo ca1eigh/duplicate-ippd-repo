@@ -473,11 +473,13 @@ export const Sidebar = ({ onViewOpen }: SidebarProps) => {
   };
 
   return (
-    <div className="h-full bg-sidebar border-r border-sidebar-border flex flex-col">
+    <div 
+      className="h-full bg-sidebar border-r border-sidebar-border flex flex-col group"
+      onMouseEnter={() => setIsHeaderHovered(true)}
+      onMouseLeave={() => setIsHeaderHovered(false)}
+    >
       <div 
-        className="px-4 py-3 border-b border-sidebar-border flex items-center justify-between group"
-        onMouseEnter={() => setIsHeaderHovered(true)}
-        onMouseLeave={() => setIsHeaderHovered(false)}
+        className="px-4 py-3 border-b border-sidebar-border flex items-center justify-between"
       >
         <h2 className="text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/70">
           Projects
