@@ -557,17 +557,18 @@ export const Sidebar = ({ onViewOpen }: SidebarProps) => {
           </div>
         ))}
         
-        {standalone.length > 0 && (
-          <div
-            className={cn(
-              "mt-2 pt-2 border-t border-sidebar-border transition-colors",
-              dragOverStandalone && "bg-primary/10"
-            )}
-            onDragOver={handleStandaloneDragOver}
-            onDragLeave={() => setDragOverStandalone(false)}
-            onDrop={handleStandaloneDrop}
-          >
-            {standalone.map((project, index) => (
+        <div
+          className={cn(
+            "mt-2 pt-2 border-t border-sidebar-border transition-colors min-h-[60px]",
+            dragOverStandalone && "bg-primary/10",
+            standalone.length === 0 && "flex items-center justify-center"
+          )}
+          onDragOver={handleStandaloneDragOver}
+          onDragLeave={() => setDragOverStandalone(false)}
+          onDrop={handleStandaloneDrop}
+        >
+          {standalone.length > 0 ? (
+            standalone.map((project, index) => (
               <ProjectTreeItem
                 key={`${project.name}-${index}`}
                 node={project}
@@ -577,9 +578,13 @@ export const Sidebar = ({ onViewOpen }: SidebarProps) => {
                 onRename={handleRename}
                 onRemove={handleRemove}
               />
-            ))}
-          </div>
-        )}
+            ))
+          ) : (
+            <p className="text-xs text-muted-foreground/50 italic">
+              Drag projects here to remove from groups
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );
