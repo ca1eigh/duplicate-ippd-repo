@@ -5,8 +5,6 @@ import { CanvasLayout } from "@/components/canvas/CanvasLayout";
 import { ChatBot } from "@/components/ChatBot";
 import { LogOut, Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import { useNavigate } from "react-router-dom";
 
 export default function WorkspacePage() {
@@ -23,18 +21,14 @@ export default function WorkspacePage() {
     <div className="h-screen flex flex-col">
       <div className="h-12 bg-[hsl(var(--sidebar-background))] border-b border-[hsl(var(--sidebar-border))] flex items-center justify-between px-4">
         <h1 className="text-lg font-semibold">Project Workspace</h1>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <Bot className="h-4 w-4 text-muted-foreground" />
-            <Label htmlFor="ai-toggle" className="text-sm cursor-pointer">
-              AI Assistant
-            </Label>
-            <Switch
-              id="ai-toggle"
-              checked={showAIAssistant}
-              onCheckedChange={setShowAIAssistant}
-            />
-          </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowAIAssistant(!showAIAssistant)}
+          >
+            <Bot className="h-4 w-4" />
+          </Button>
           <Button
             variant="ghost"
             size="sm"
