@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
 import { PanelContainer } from "./PanelContainer";
-import { FileCode2 } from "lucide-react";
+import { EmptyCanvas } from "./EmptyCanvas";
 
 interface Tab {
   id: string;
@@ -318,17 +318,7 @@ export const CanvasLayout = ({ onViewOpen }: CanvasLayoutProps) => {
   const renderLayout = (node: LayoutNode): JSX.Element => {
     if (node.type === "panel" && node.panelData) {
       if (node.panelData.tabs.length === 0) {
-        return (
-          <div className="h-full flex items-center justify-center bg-[hsl(var(--editor-background))]">
-            <div className="text-center space-y-2">
-              <FileCode2 className="h-16 w-16 mx-auto text-muted-foreground/50" />
-              <p className="text-lg text-muted-foreground">Select a view to open</p>
-              <p className="text-sm text-muted-foreground/70">
-                Click on any view in the project explorer
-              </p>
-            </div>
-          </div>
-        );
+        return <EmptyCanvas onViewDrop={addView} />;
       }
 
       return (

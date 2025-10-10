@@ -64,7 +64,21 @@ export const PanelContainer = ({
     const data = e.dataTransfer?.getData("application/json");
     if (data) {
       const dragData = JSON.parse(data);
-      onDrop(panelId, position, dragData.tab, dragData.sourcePanelId);
+      
+      // Check if this is a drag from the sidebar (has viewName) or from a tab (has tab object)
+      if (dragData.viewName && dragData.viewType && dragData.projectName) {
+        // Dragging from sidebar - create new tab
+        const newTab: Tab = {
+          id: `${dragData.projectName}-${dragData.viewType}`,
+          viewName: dragData.viewName,
+          viewType: dragData.viewType,
+          projectName: dragData.projectName,
+        };
+        onDrop(panelId, position, newTab, "");
+      } else if (dragData.tab && dragData.sourcePanelId) {
+        // Dragging from existing tab
+        onDrop(panelId, position, dragData.tab, dragData.sourcePanelId);
+      }
     }
     setDragOver(null);
     setIsDragging(false);

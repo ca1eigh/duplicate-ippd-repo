@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, ChevronDown, File, Folder, FolderOpen, Plus, FolderPlus } from "lucide-react";
+import { ChevronRight, ChevronDown, File, Folder, FolderOpen, Plus, FolderPlus, Layers, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -60,6 +60,7 @@ interface ProjectTreeItemProps {
 
 const ProjectTreeItem = ({ node, level, onViewClick, projectContext = "" }: ProjectTreeItemProps) => {
   const [isOpen, setIsOpen] = useState(level === 0);
+  const [isDragging, setIsDragging] = useState(false);
 
   const handleClick = () => {
     if (node.type === "view") {
@@ -69,7 +70,42 @@ const ProjectTreeItem = ({ node, level, onViewClick, projectContext = "" }: Proj
     }
   };
 
+  const handleDragStart = (e: React.DragEvent) => {
+    if (node.type === "view") {
+      setIsDragging(true);
+      e.dataTransfer.effectAllowed = "copy";
+      e.dataTransfer.setData("application/json", JSON.stringify({
+        viewName: node.name,
+        viewType: node.viewType,
+        projectName: projectContext
+      }));
+    }
+  };
+
+  const handleDragEnd = () => {
+    setIsDragging(false);
+  };
+
   const isClickable = node.type === "view";
+  const isDraggable = node.type === "view";
+  
+  const getIcon = () => {
+    if (node.type === "group") {
+      return isOpen ? (
+        <Layers className="h-4 w-4 shrink-0 text-primary" />
+      ) : (
+        <Layers className="h-4 w-4 shrink-0 text-primary" />
+      );
+    }
+    if (node.type === "project") {
+      return isOpen ? (
+        <FolderOpen className="h-4 w-4 shrink-0 text-primary" />
+      ) : (
+        <Folder className="h-4 w-4 shrink-0 text-primary" />
+      );
+    }
+    return <File className="h-4 w-4 shrink-0 text-accent" />;
+  };
   
   return (
     <div>
@@ -78,10 +114,14 @@ const ProjectTreeItem = ({ node, level, onViewClick, projectContext = "" }: Proj
           "flex items-center gap-1 py-1 px-2 transition-colors text-sm",
           "text-foreground/90",
           isClickable && "cursor-pointer hover:bg-[hsl(var(--hover))] hover:text-foreground",
-          !isClickable && "cursor-default"
+          !isClickable && "cursor-default",
+          isDragging && "opacity-50"
         )}
         style={{ paddingLeft: `${level * 12 + 8}px` }}
         onClick={handleClick}
+        draggable={isDraggable}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
       >
         {node.type !== "view" && (
           <>
@@ -90,19 +130,10 @@ const ProjectTreeItem = ({ node, level, onViewClick, projectContext = "" }: Proj
             ) : (
               <ChevronRight className="h-3 w-3 shrink-0" />
             )}
-            {isOpen ? (
-              <FolderOpen className="h-4 w-4 shrink-0 text-primary" />
-            ) : (
-              <Folder className="h-4 w-4 shrink-0 text-primary" />
-            )}
           </>
         )}
-        {node.type === "view" && (
-          <>
-            <div className="w-3" />
-            <File className="h-4 w-4 shrink-0 text-accent" />
-          </>
-        )}
+        {node.type === "view" && <div className="w-3" />}
+        {getIcon()}
         <span className="truncate font-mono">{node.name}</span>
       </div>
       {node.type === "group" && isOpen && (
